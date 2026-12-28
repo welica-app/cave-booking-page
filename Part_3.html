@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Kofi tries your report</title>
+<!-- You are the tester. Please test the page from the front, as a visitor does, and leave this code closed. -->
+<style>*{box-sizing:border-box}body{margin:0;background:#efe6d8;color:#2b211a;font:17px/1.5 system-ui,sans-serif}main{max-width:860px;margin:auto;padding:24px 18px 60px}h1{font-size:34px;margin:0 0 6px}h2{font-size:22px;margin:26px 0 8px}
+.card{background:#fffaf2;border-radius:12px;padding:22px;margin:14px 0}.row{margin:0 0 14px}.row label{display:block;font-weight:600}input[type=text],select,textarea{font:inherit;padding:8px 10px;border:1px solid #8a7462;border-radius:6px;width:100%;max-width:360px;background:#fff;color:inherit}
+input[type=checkbox]{width:20px;height:20px;vertical-align:middle;margin-right:8px}.row input[type=checkbox]+label{display:inline}button{font:600 17px system-ui;padding:10px 22px;border:0;border-radius:8px;background:#8c3b1f;color:#fff;cursor:pointer}button.quiet{background:#e2d3bf;color:#2b211a}#tabs button[aria-pressed=true]{background:#2b211a;color:#fff}
+:focus-visible{outline:4px solid #1c6fb8;outline-offset:2px}.say{min-height:28px;font-weight:600;margin:14px 0 0}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:7px 9px;border-bottom:1px solid #d9c7b0}.scroll{overflow-x:auto}.step{display:flex;gap:8px;margin-bottom:8px}.step>*{flex:1}.step button{flex:none}ol{padding-left:22px}.small{font-size:15px;color:#5f4f42}</style></head><body><main>
+<style>.card select,.card input[type=text],.card textarea{max-width:480px}</style><h1>Kofi tries your report</h1><p>Kofi does only what you write, one step after the other, and always with a new day book. If you leave something out, he does what he always does.</p>
+<div class="card"><h2 style="margin-top:0">Your report</h2>
+<div class="row"><label for="title">What is wrong, in one line</label><input type="text" id="title"></div>
+<p><b>The steps</b></p><div id="steps"></div><button class="quiet" id="add">Add a step</button>
+<div class="row" style="margin-top:16px"><label for="exp">What should happen, and which rule says so</label><textarea id="exp" rows="2"></textarea></div>
+<div class="row"><label for="saw">What the page said</label><select id="saw"></select></div>
+<div class="row"><label for="saved">What stood in the day book</label><select id="saved"></select></div>
+<div class="row" id="other" hidden><label for="value">Which value stood there?</label><input type="text" id="value" autocomplete="off"></div>
+<button id="run">Give it to Kofi</button></div>
+<div class="card"><h2 style="margin-top:0">What Kofi does</h2><ol id="log"></ol><p id="end" class="say" role="status"></p><div id="stage"></div><div class="scroll" id="list"></div></div>
+<div class="card"><label for="copy"><b>For your logbook</b></label><textarea id="copy" rows="9" style="max-width:none" readonly></textarea></div>
+</main><script>(()=>{
+const K='fmtgHWFwV15NAglof3ZULVccG3IQdDg1VBsZcGdmTVxbGB8OFHhyW1kXbBAcCW1EQ1ICC2lgd1ZdTHAUbnl1VjJWcG1wYHpTXVQZGA9mZUxbKwsCEXwOcjIvFBwLamFwVl5NAgkZY2hQXE9xam4WA1NCSXcZG3t6UDFbcwISewlzMUUKAmFrCW1ERyMDYXV8bjtdJx8UdRMESBRYX1cjBTkGCAALDhJ7KD0=',T=JSON.parse([...atob(K)].map((c,i)=>String.fromCharCode(c.charCodeAt(0)^(37+i*11%90))).join(''));
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],HOURS=['9:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00'];
+const SAYS=['The cave is closed on Mondays. Please choose another day.','Please bring at least one child.','The cave is for children from 6 years.','Please bring more grown-ups: one for every 10 children.','This hour is full. Please choose another hour.'];
+const THANKS='Thank you. We look forward to your visit.',FILL='Please fill in every box, with whole numbers.';
+const F=[['name','Name of the school'],['day','Day',DAYS],['hour','Hour',HOURS],['children','Number of children'],['grownups','Number of grown-ups'],['age','Age of the youngest child'],['wheel','Somebody uses a wheelchair',0]];
+const el=(t,p,k=[])=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const book=()=>[['HILL ROAD SCHOOL','Tuesday','10:00','12','2','9','no']];
+function mount(root,rows,after){
+  let p=[];const q=['','','','','','','no'],box=[];
+  const now=()=>F.map((f,i)=>i==6?(box[i].checked?'yes':'no'):box[i].value.trim());
+  const take=()=>now().forEach((x,j)=>{if(!p[j]&&x)p[j]=x}); // a list moved with the keys counts when the visitor leaves it
+  const say=el('p',{className:'say'});say.setAttribute('role','status');
+  F.forEach((f,i)=>{const id='v'+i;let c;
+    if(f[2])c=el('select',{id},[el('option',{value:'',textContent:'Choose'}),...f[2].map(o=>el('option',{value:o,textContent:o}))]);
+    else c=el('input',{id,type:i==6?'checkbox':'text',autocomplete:'off'});
+    let k=0;c.addEventListener('keydown',()=>k=1);c.addEventListener('pointerdown',()=>k=0);
+    c.addEventListener('change',()=>k||take());c.addEventListener('blur',()=>{k=0;take()});
+    c.addEventListener('input',()=>say.textContent='');
+    box[i]=c;const l=el('label',{htmlFor:id,textContent:f[1]});root.append(el('div',{className:'row'},i==6?[c,l]:[l,c]))});
+  const go=el('button',{type:'button',id:'go',textContent:'Book',...T[2]});
+  go.onclick=()=>{take();const v=now(),n=v.slice(3,6).map(Number);
+    if(v.some(x=>!x)||!v.slice(3,6).every(x=>/^\d+$/.test(x))){say.textContent=FILL;return after()}
+    const there=rows.filter(r=>r[1]==v[1]&&r[2]==v[2]),sum=i=>there.reduce((a,r)=>a+ +r[i],0);
+    const x=[...n,sum(3),sum(4),+(v[1]==DAYS[0])];
+    const bad=T[0].find(q=>q[0].reduce((a,w,i)=>a+w*x[i],0)>q[1]);
+    if(bad){say.textContent=SAYS[bad[2]];return after()}
+    const s=[v,p,q];rows.push(T[1].map(([a,b])=>b?s[a][b]:s[a][b].toUpperCase()));
+    box.forEach((c,i)=>i==6?c.checked=false:c.value='');p=[];say.textContent=THANKS;after()};
+  root.append(go,say);return{box,go,say,now};
+}
+const COLS=['School','Day','Hour','Children','Grown-ups','Youngest','Wheelchair'];
+const table=rows=>el('table',{},[el('tr',{},COLS.map(c=>el('th',{textContent:c}))),...rows.map(r=>el('tr',{},r.map(c=>el('td',{textContent:c}))))]);
+
+const $=i=>document.getElementById(i),ACT=[...F.map(f=>f[1]),'Press Book with the mouse','Press Book with the keyboard only'];
+const USUAL=['My school','Tuesday','11:00','10','1','9','no'],NEVER='I could not press Book';
+const opts=(s,a)=>s.append(...a.map(o=>el('option',{value:o,textContent:o||'Choose'})));
+opts($('saw'),['',THANKS,...SAYS,FILL,NEVER]);opts($('saved'),['','No new line','A new line, the same as I typed',...COLS.map(c=>'A new line, but another value under '+c)]);
+const add=(a='',v='')=>{const s=el('select',{ariaLabel:'Step'});opts(s,['',...ACT]);const h=el('span',{}),r=el('div',{className:'step'},[s,h]);
+  const draw=()=>{const i=ACT.indexOf(s.value);h.replaceChildren();if(i<0||i>5)return;let c;if(F[i][2]){c=el('select',{ariaLabel:'Value'});opts(c,['',...F[i][2]])}else c=el('input',{type:'text',ariaLabel:'Value'});h.append(c)};
+  s.onchange=draw;r.append(el('button',{className:'quiet',textContent:'Remove',onclick(){r.remove()}}));$('steps').append(r)};
+const other=()=>$('saved').value.includes('another value');$('saved').onchange=()=>{$('other').hidden=!other();$('value').value=''};
+add();$('add').onclick=()=>add();
+const num=s=>(s.match(/\d+/)||[''])[0],alike=(a,b)=>a.toLowerCase().includes(b.toLowerCase())||num(b)!=''&&num(a)==num(b); // 10 o'clock is 10:00
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+$('run').onclick=async()=>{
+  const st=[...$('steps').children].map(r=>[ACT.indexOf(r.children[0].value),r.children[1].firstChild?r.children[1].firstChild.value.trim():'']).filter(s=>s[0]>=0);
+  const rows=book();$('log').replaceChildren();$('stage').replaceChildren();$('end').textContent='';$('list').replaceChildren();
+  const m=mount($('stage'),rows,()=>{});m.go.disabled=false;const L=t=>$('log').append(el('li',{textContent:t}));
+  const put=(i,v)=>{const c=m.box[i];if(i==6)c.checked=v=='yes';else c.value=v;c.dispatchEvent(new Event('input'));c.dispatchEvent(new Event('change'))};
+  for(let i=0;i<6;i++)if(!st.some(s=>s[0]==i&&s[1])){put(i,USUAL[i]);L('You do not say: '+F[i][1]+'. I take '+USUAL[i]+', as always.')}
+  let typed=m.now(),pressed=0,said='';
+  for(const[i,v]of st){await wait(+(new URLSearchParams(location.search).get('ms')??350));
+    if(i<6){if(v){put(i,v);L(F[i][1]+': '+v)}}
+    else if(i==6){put(6,'yes');L('I tick: '+F[6][1])}
+    else{pressed=1;typed=m.now();
+      if(i==7){m.go.click();L('I press Book with the mouse.')}
+      else{const seq=[...$('stage').querySelectorAll('input,select,button')].filter(e=>e.tabIndex>=0);seq.forEach(e=>e.focus());
+        if(seq.includes(m.go)){m.go.click();L('I press Tab until I am on Book, then Enter.')}else{said=NEVER;L('I put the mouse away and press Tab '+seq.length+' times, through every box. After the last box I am out of the form.')}}}}
+  if(!pressed){$('end').textContent='Your steps never say that I should press Book. So I did not press it.';return}
+  said=said||m.say.textContent;const nw=rows.slice(1),r=nw[nw.length-1];typed[0]=typed[0].toUpperCase();
+  const diff=r?COLS.filter((c,i)=>r[i]!=typed[i]):[];
+  const ok1=$('saw').value==said,ok2=!r?$('saved').value=='No new line':diff.length?diff.some(c=>$('saved').value.endsWith('under '+c)&&alike($('value').value,r[COLS.indexOf(c)])):$('saved').value.includes('the same');
+  $('list').append(table(rows));L('The page says: '+said);
+  const res=!$('saw').value||!$('saved').value||other()&&!$('value').value.trim()?'You do not say what you saw. So I cannot compare.':ok1&&ok2?'I see the same as you. The rules decide if it is a fault.':'I did what you wrote, but I do not see what you saw.';
+  $('end').textContent=res;
+  $('copy').value=['Report: '+$('title').value,...st.map((s,n)=>(n+1)+'. '+ACT[s[0]]+(s[1]?': '+s[1]:'')),'Expected: '+$('exp').value,'Seen: '+$('saw').value+' / '+$('saved').value+(other()?': '+$('value').value.trim():''),'Kofi: '+res].join('\n');
+};
+})()</script></body></html>
